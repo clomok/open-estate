@@ -32,13 +32,7 @@ the standing conventions are in `AGENTS.md`; the data model is in `docs/SCHEMA.m
 
 ## Known gaps
 
-- **Authoring a migration.** Every revision in `migrations/versions/` predates the
-  several-estates change. The database engine now exists only when an estate is
-  selected (`g.estate`, `src/extensions.py`), and the Flask CLI selects none, so a bare
-  `flask db migrate` has not been shown to work since. Until a helper exists, write the
-  revision by hand or autogenerate it from an app context that sets `g.estate` on a
-  throwaway estate. Read the draft either way: autogenerate cannot see renames or data
-  moves (`b7e2c41f9a03_ledger_v3.py` is the model for a data move).
+None open.
 
 ## Feature status
 
@@ -81,3 +75,9 @@ Next:
   release and `instance/` is the only mount. `make up` now builds first (as
   `ops.ps1 -Run update` already did), and `.dockerignore` keeps `datasets/*.env` and
   `scripts/seed.py` out of the image.
+- 2026-12-01: every `flask db` command fails with "No estate is selected", since the
+  engine exists only once `g.estate` is set and the CLI sets none. Applying migrations
+  already had its path (`scripts/upgrade_db.py [--estate <slug>]`); writing one now has
+  `scripts/new_migration.py`, which autogenerates against a throwaway estate brought
+  to head, never a real one. It drops an empty diff itself, because `migrations/env.py`
+  only does that when the Flask CLI ran it.
