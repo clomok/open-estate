@@ -11,7 +11,7 @@ Money is Integer cents. Dates are Date. Every table carries created_at,
 updated_at and last_verified, because a binder's main failure is going stale.
 
 Changing this file means writing an Alembic migration AND updating
-src/services/backup_schema.py - see AI_INSTRUCTIONS.md section 4.5.
+src/services/backup_schema.py - see AGENTS.md and docs/SCHEMA.md.
 """
 
 from datetime import date, datetime, timezone

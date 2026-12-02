@@ -10,7 +10,7 @@
 This project was born out of a need for a simple, resilient system to organize family trusts, assets, and emergency protocols. Unlike commercial SaaS products that might disappear or change pricing, this dashboard is designed to:
 
 1.  **Last Decades:** Built on standard technologies (HTML, CSS, Python, SQLite) that will still be readable in 20+ years.
-2.  **Run Offline:** Zero reliance on external CDNs or internet connectivity once deployed.
+2.  **Run Offline:** No internet needed once deployed. The one exception: the net-worth and valuation charts load Chart.js from a CDN, so they stay blank offline.
 3.  **Ensure Privacy:** Self-hosted on your own hardware (Raspberry Pi, NAS, or Desktop). Your data never leaves your house.
 
 ## 🧠 Core Philosophy
