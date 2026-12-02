@@ -1,0 +1,6 @@
+# Tests that already fail for a reason that is NOT the code they guard breaking
+# today. hooks/pre-commit does not block a commit on these.
+# One pytest node id per line, exactly as pytest prints it after FAILED/ERROR
+# (e.g. tests/test_backup.py::test_round_trip). Put the reason, and the date it
+# was verified failing, on a # line just above. Remove the line once it passes.
+# Empty on 2026-12-01: the whole suite passed (199 tests).

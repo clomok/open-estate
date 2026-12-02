@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Open Estate pre-commit gate (tracked copy). Install: hooks/install.sh
+# Runs the test suite (`make test`, pytest, ~45s). A failing test BLOCKS the
+# commit unless its node id is listed in tests/known-failing.txt.
+#   Skip when the commit touches only docs (*.md / *.txt): automatic.
+#   Deliberate bypass for a WIP commit: git commit --no-verify
+set -uo pipefail
+
+# Re-entrancy fence: a test that builds a sandbox repo and commits in it inherits
+# GIT_DIR/GIT_INDEX_FILE from us and would hit THIS repo.
+if [ -n "${OPENESTATE_PRECOMMIT_ACTIVE:-}" ]; then
+  echo "── pre-commit: re-entry detected → skipping gate ──"
+  exit 0
+fi
+export OPENESTATE_PRECOMMIT_ACTIVE=1
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "pre-commit: no work tree" >&2; exit 1; }
+staged="$(git diff --cached --name-only)"
+
+# Code surface: anything that is not documentation. Doc-only commits skip the gate.
+if ! printf '%s\n' "$staged" | grep -qvE '\.(md|txt)$'; then
+  echo "── pre-commit: docs only → tests skipped ──"
+  exit 0
+fi
+
+# The tests must see this tree, not inherited git plumbing env.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX
+cd "$ROOT" || exit 1
+
+# Use the clone's own virtualenv when there is one (pip install -r
+# requirements-dev.txt into venv/ or .venv/); otherwise the Makefile's python3.
+PY="${PYTHON:-}"
+if [ -z "$PY" ]; then
+  for v in venv .venv; do
+    [ -x "$v/bin/python" ] && { PY="$v/bin/python"; break; }
+  done
+fi
+[ -z "$PY" ] && PY=python3
+
+echo "── open-estate pre-commit: make test (PYTHON=$PY) ──"
+out="$(mktemp)"
+trap 'rm -f "$out"' EXIT
+make test PYTHON="$PY" 2>&1 | tee "$out"
+rc=${PIPESTATUS[0]}
+[ "$rc" -eq 0 ] && exit 0
+
+# Red run. pytest's short summary names each failure as `FAILED <nodeid>` or
+# `ERROR <nodeid>`. Anything not in the known-failing list blocks.
+known="$ROOT/tests/known-failing.txt"
+failed="$(grep -E '^(FAILED|ERROR) ' "$out" | sed -E 's/^(FAILED|ERROR) //; s/ - .*$//' | sort -u)"
+new=""
+if [ -n "$failed" ]; then
+  while IFS= read -r id; do
+    if [ -f "$known" ] && grep -qxF -- "$id" "$known"; then
+      echo "   known-failing: $id"
+    else
+      new="$new$id"$'\n'
+    fi
+  done <<< "$failed"
+fi
+
+# Fail closed: a red run with no parseable failure (pytest missing, a
+# collection crash, make itself failing) is never waved through.
+if [ -z "$failed" ] || [ -n "$new" ]; then
+  echo "────────────────────────────────────────────────────────────"
+  echo "   COMMIT BLOCKED — the test suite is red (see above)."
+  [ -n "$new" ] && printf '%s' "$new" | sed 's/^/   new failure: /'
+  [ -z "$failed" ] && echo "   (make test exited $rc and named no failing test)"
+  echo "   Fix it, list it in tests/known-failing.txt with a reason, or"
+  echo "   deliberately: git commit --no-verify"
+  echo "────────────────────────────────────────────────────────────"
+  exit 1
+fi
+echo "── pre-commit: only known-failing tests are red → commit allowed ──"
+exit 0

@@ -18,7 +18,8 @@ Read next, only when the task needs it: `README.md` (install and run it) ·
 | `src/templates/` · `src/static/css/` | pages and styles |
 | `migrations/versions/` | Alembic revisions |
 | `scripts/` | `upgrade_db.py` (migrate), `estate_admin.py` (list/adopt/wipe), `seed_example.py` (demo data) |
-| `tests/` | pytest; each test builds its estates in a temp folder |
+| `tests/` | pytest; each test builds its estates in a temp folder. `tests/known-failing.txt` lists failures the commit gate lets through |
+| `hooks/` | the tracked pre-commit gate and its installer |
 | `instance/` | runtime state: `estates.json` + `estates/<slug>/estate.db` + `backups/`. Git-ignored. Never commit it, never point a test at it |
 | `datasets/site.env.example` | the site settings template. The real `site.env` is git-ignored |
 | `compose.yaml` · `Dockerfile` · `Makefile` · `ops.ps1` | the container and its commands (`ops.ps1` is the Windows twin of the Makefile) |
@@ -34,6 +35,7 @@ Run from the repo root. Tests run on the host; everything else runs through Comp
 | Test, one file | `python3 -m pytest tests/test_routes.py -q` |
 | Migrate | automatic: the container runs `scripts/upgrade_db.py` before gunicorn, copying each estate's database to its `backups/` first. By hand: `make shell`, then `python scripts/upgrade_db.py [--estate <slug>]` |
 | Seed / wipe one estate | `make seed ESTATE=demo` · `make wipe ESTATE=demo` (no default; refused on a protected estate) |
+| Gate | `hooks/install.sh` once per fresh clone installs `hooks/pre-commit`. It leaves the pre-push hook alone |
 | Lint / types | None yet. |
 | Health | `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:5000/login` → `200` (the port is `PORT` in `site.env`) |
 
@@ -65,7 +67,7 @@ Run from the repo root. Tests run on the host; everything else runs through Comp
 
 ## Before you commit
 
-1. `make test` passes. `tests/test_migrations.py` fails if models and migrations disagree; `tests/test_backup.py` fails if a table is missing from `backup_schema.py`.
+1. `make test` passes. `tests/test_migrations.py` fails if models and migrations disagree; `tests/test_backup.py` fails if a table is missing from `backup_schema.py`. `hooks/pre-commit` runs `make test` for you (using `venv/` or `.venv/` if the clone has one) and skips docs-only commits. A test in `tests/known-failing.txt` may fail; never add one to make a run pass.
 2. A schema change ships with its migration and a test that runs it.
 3. A changed command, folder or rule is updated in this file, in the same commit.
 4. A behavior change adds a line to the log in `build.md`.

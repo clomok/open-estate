@@ -85,6 +85,12 @@ pip install -r requirements-dev.txt
 make test
 ```
 
+Once per fresh clone, install the commit gate. It runs `make test` before every commit (using `venv/` or `.venv/` if the clone has one), refuses the commit on a failing test unless that test is listed in `tests/known-failing.txt`, and skips docs-only commits:
+
+```bash
+hooks/install.sh
+```
+
 ## 🗺️ Roadmap
 
 - [x] **Secure Infrastructure:** Non-root Docker container with Authentication.
