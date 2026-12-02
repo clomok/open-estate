@@ -1,5 +1,7 @@
 __pycache__
 venv
+.venv
+.pytest_cache
 .env
 .git
 .gitignore
@@ -7,3 +9,8 @@ instance
 *.md
 docs
 Makefile
+# The image is the release now, so nothing private may be baked into it:
+# site settings (password, signing key) arrive through env_file at run time,
+# and a personal seed script never leaves the host.
+datasets/*.env
+scripts/seed.py

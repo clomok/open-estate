@@ -11,8 +11,8 @@
 services:
   web:
     build: .
-    # The image builds its own non-root user (uid 999), but both mounts below
-    # are host directories owned by whoever runs the stack. On Linux a bind
+    # The image builds its own non-root user (uid 999), but the instance mount
+    # below is a host directory owned by whoever runs the stack. On Linux a bind
     # mount keeps the host's ownership, so a container running as 999 cannot
     # create its own SQLite file — the app starts, serves /login, and dies the
     # moment it touches the database. Run as the owning host user instead:
@@ -27,9 +27,11 @@ services:
     # wants the app on its LAN has to say so, in one place, on purpose.
     ports:
       - "${BIND_ADDR:-127.0.0.1}:${PORT:-5000}:5000"
+    # State is the only mount. The code is the image, so what runs is exactly
+    # what `docker compose build` produced and an image can be named and rolled
+    # back; ship code by rebuilding (`make up` does). No source mount, not even
+    # for development: gunicorn does not reload, and tests run on the host.
     volumes:
-      # Mount the current directory (.) to /app inside the container
-      - .:/app
       # Every estate's database lives under instance/estates/<slug>/, with the
       # registry beside it in instance/estates.json. See datasets/README.md.
       - ./instance:/app/instance

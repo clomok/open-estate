@@ -32,10 +32,6 @@ the standing conventions are in `AGENTS.md`; the data model is in `docs/SCHEMA.m
 
 ## Known gaps
 
-- **The code mount.** `compose.yaml` mounts the repo over `/app` (`.:/app`), so the
-  running container executes whatever is on disk, not the image it was built from.
-  That breaks build-release-run separation: a release cannot be named or rolled back.
-  The fix is to drop that mount and keep only `./instance:/app/instance`. Not done yet.
 - **Authoring a migration.** Every revision in `migrations/versions/` predates the
   several-estates change. The database engine now exists only when an estate is
   selected (`g.estate`, `src/extensions.py`), and the Flask CLI selects none, so a bare
@@ -81,3 +77,7 @@ Next:
 - 2026-12-01: `AI_INSTRUCTIONS.md` became `AGENTS.md` (conventions only, with a one-line
   `CLAUDE.md` that imports it). Feature status and history moved here; the data model
   moved to `docs/SCHEMA.md`.
+- 2026-12-01: `compose.yaml` no longer mounts the source over `/app`; the image is the
+  release and `instance/` is the only mount. `make up` now builds first (as
+  `ops.ps1 -Run update` already did), and `.dockerignore` keeps `datasets/*.env` and
+  `scripts/seed.py` out of the image.

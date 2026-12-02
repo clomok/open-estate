@@ -37,8 +37,10 @@ adopt:
 build: guard
 	$(COMPOSE) build
 
+# Rebuilds first: the code is baked into the image, so a plain `up` after a
+# pull would keep serving the old image. Same as ops.ps1 -Run update.
 up: guard
-	$(COMPOSE) up -d
+	$(COMPOSE) up -d --build
 
 down: guard
 	$(COMPOSE) down

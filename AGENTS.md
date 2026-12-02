@@ -63,7 +63,7 @@ Run from the repo root. Tests run on the host; everything else runs through Comp
 - Do not add a CDN or any other external script. Chart.js (and its date adapter) on `dashboard.html` and `holding_details.html` is the one exception.
 - Do not change the `127.0.0.1` default bind in `compose.yaml`.
 - Do not turn money into dollars outside `src/money.py` and the `currency` filter. Money is integer cents.
-- Do not rely on the `.:/app` code mount in `compose.yaml` or add another one. Ship code by rebuilding the image (`make build`, then `make up`). Write state only under `instance/`.
+- Do not mount the source into the container. The code is the image; ship it by rebuilding (`make up` builds first). Write state only under `instance/`, the one mount.
 
 ## Before you commit
 
